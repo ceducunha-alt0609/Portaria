@@ -64,6 +64,20 @@
       const rows=Array.isArray(data)?[...data]:[];
       rows.sort((a,b)=>new Date(b.criado_em||0)-new Date(a.criado_em||0));
       if(!rows.length)return false;
+      // Guardar a edição local somente após o último await: um cadastro pode
+      // ter sido salvo enquanto as requisições da nuvem estavam em andamento.
+      const pendingAdminOnPull=String(currentOperator?.()?.perfil||'').toLowerCase()==='admin'
+        &&localStorage.getItem(PENDING_KEY)==='1';
+      const adminLocalOnPull=pendingAdminOnPull?{
+        units:structuredClone(state.units||{}),
+        admin:structuredClone(state.admin||{}),
+        operational:structuredClone(state.operational||[]),
+        users:structuredClone(state.users||[]),
+        settings:structuredClone(state.settings||{}),
+        passagens:structuredClone(state.passagens||[]),
+        comunicados:structuredClone(state.comunicados||[]),
+        meta:structuredClone(state.meta||{})
+      }:null;
       const before=JSON.stringify({a:(state.accesses||[]).length,u:Object.keys(state.units||{}).length,l:(state.logs||[]).length,c:(state.comunicados||[]).length});
       let applied=false;
       const adminSnap=rows.find(r=>String(r?.dados?.syncMeta?.role||'').toLowerCase()==='admin')||null;
@@ -84,6 +98,11 @@
       // Segunda passagem específica dos acessos: resolve versões concorrentes pelo ID.
       // Estado encerrado é monotônico: uma saída existente vence qualquer cópia aberta do mesmo acesso.
       reconcileAccessesFromSnapshots(rows);
+      if(adminLocalOnPull){
+        // Somente módulos administrativos locais pendentes têm precedência.
+        // Os acessos conciliados da portaria permanecem preservados.
+        Object.assign(state,adminLocalOnPull);
+      }
 
       // Não eliminar automaticamente acessos antigos durante uma simples leitura da nuvem.
       // Retenção e exclusão são operações administrativas independentes da sincronização.
