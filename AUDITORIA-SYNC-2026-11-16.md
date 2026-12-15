@@ -17,3 +17,12 @@ Limites: nenhuma migração para sincronização incremental ainda; snapshots in
 - A versão experimental muda o Sync Guard para consultar primeiro apenas IDs e buscar os dados completos só quando a lista de snapshots ou o ID do Admin mudar.
 - A versão principal continua intacta; sem teste real de sincronização devido à cota.
 - IMPORTANTE: o bloqueio de publicação em tela mobile no Sync Guard precisa de revisão específica, pois a operação de saída pelo celular deve continuar autorizada, sem permitir criar novas entradas.
+
+## Revisão de 15/12/2026 — desaparecimento de moradora
+- Erro real confirmado no Console: `QuotaExceededError` ao gravar `portaria_primavera_v1`; origem compartilhada com outros aplicativos.
+- Após backup local e redução seletiva de dados, o cadastro do Bloco 2 / apto 01 apareceu, mas desapareceu logo depois, indicando provável sobrescrita pelo pull.
+- Proteção no `save()` mantém a ficha aberta em falha de gravação local.
+- Proteção no `guardedPull()` preserva os módulos administrativos locais enquanto houver marcação `pp_pending_local_sync_v1`.
+- Removida a restauração duplicada de uma cópia capturada antes de requisições assíncronas e retirada a limpeza incondicional da pendência após envio.
+- Testes simulados executados: (1) edição pendente sobrevive ao pull; (2) sem pendência, estado remoto é aplicado; (3) edição feita durante consulta remota sobrevive e permanece gravada. Os três passaram.
+- Limitação: testes são simulações com mocks; ainda falta ensaio real entre PC administrativo, PC portaria e mobile. Não publicar em `main` até validar o fluxo completo e o comportamento do perfil mobile.
