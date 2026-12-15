@@ -132,31 +132,15 @@
     }
     // Falha de leitura nunca autoriza publicar um estado local possivelmente obsoleto.
     if(paused()||window.ppCloudQuotaPaused?.())return false;
-    // Guardar alterações administrativas locais antes de consultar os snapshots remotos.
-    // Uma leitura antiga jamais deve apagar um cadastro novo ainda não publicado.
-    const operatorRole=String(currentOperator?.()?.perfil||'').toLowerCase();
-    const locallyPending=localStorage.getItem(PENDING_KEY)==='1';
-    const pendingAdmin=operatorRole==='admin'&&locallyPending ? {
-      units:structuredClone(state.units||{}),
-      admin:structuredClone(state.admin||{}),
-      operational:structuredClone(state.operational||[]),
-      users:structuredClone(state.users||[]),
-      settings:structuredClone(state.settings||{}),
-      passagens:structuredClone(state.passagens||[]),
-      comunicados:structuredClone(state.comunicados||[]),
-      meta:structuredClone(state.meta||{})
-    }:null;
+    // O próprio guardedPull protege alterações administrativas pendentes
+    // no instante da reconciliação, após as consultas assíncronas.
+    // Não restaurar uma cópia capturada antes de await: poderia descartar
+    // uma segunda edição feita enquanto a requisição estava em andamento.
     const readOk=await guardedPull(true);
-    if(pendingAdmin){
-      // Restaurar alterações administrativas após o pull, preservando acessos
-      // e registros operacionais conciliados da nuvem.
-      Object.assign(state,pendingAdmin);
-      try{localStorage.setItem(KEY,JSON.stringify(state));}
-      catch(e){console.error('Sem espaço para preservar cadastro administrativo',e);return false;}
-    }
     if(!readOk){console.warn('Envio suspenso: não foi possível validar a nuvem antes de publicar.');return false}
     const pushed=await originalPush(reason);
-    if(pushed)localStorage.removeItem(PENDING_KEY);
+    // O núcleo cloudSyncPush confirma o estado efetivamente enviado.
+    // Não limpar PENDING_KEY aqui: novas edições podem surgir durante o POST.
     return pushed;
   };
   window.cloudSyncPush=cloudSyncPush;
