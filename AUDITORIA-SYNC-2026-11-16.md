@@ -26,3 +26,10 @@ Limites: nenhuma migração para sincronização incremental ainda; snapshots in
 - Removida a restauração duplicada de uma cópia capturada antes de requisições assíncronas e retirada a limpeza incondicional da pendência após envio.
 - Testes simulados executados: (1) edição pendente sobrevive ao pull; (2) sem pendência, estado remoto é aplicado; (3) edição feita durante consulta remota sobrevive e permanece gravada. Os três passaram.
 - Limitação: testes são simulações com mocks; ainda falta ensaio real entre PC administrativo, PC portaria e mobile. Não publicar em `main` até validar o fluxo completo e o comportamento do perfil mobile.
+
+## Verificação adicional — 15/12/2026
+- A rotina `persistNoRender()` também altera o estado local, mas antes não marcava `pp_pending_local_sync_v1`. Ajustada para marcar pendência, capturar erro de gravação local e evitar agendamento de sync se a gravação falhar.
+- Teste sintático: 14 scripts embutidos no `index.html` e `sync-guard-v152.js` sem erros de sintaxe.
+- `main` permanece idêntica à ramificação de backup `backup-portaria-2026-11-16-pre-otimizacao-sync`.
+- Restrição importante: a versão experimental ainda **não está validada** em navegadores reais; a funcionalidade de registrar saída por mobile requer solução independente com autorização por operação. O bloqueio de publicação mobile do guard permanece, sem alterações.
+- Não implantar a ramificação de testes em produção até validar fluxo de moradores, entrada/saída, convergência multi-dispositivo e permissões.
