@@ -9255,14 +9255,23 @@ function save(syncReason='alteracao'){
   normalizeAccesses();
   touchStateMeta(syncReason);
   rememberLocalUserPasswords(state.users);
-  localStorage.setItem(KEY,JSON.stringify(state));
-  // Registrar a alteração pendente antes de tentar enviá-la; manter após erro/offline.
-  localStorage.setItem('pp_pending_local_sync_v1','1');
+  // Salvar e confirmar no armazenamento local ANTES de fechar qualquer formulário.
+  try{
+    localStorage.setItem(KEY,JSON.stringify(state));
+    localStorage.setItem('pp_pending_local_sync_v1','1');
+  }catch(e){
+    console.error('Falha ao gravar dados locais da Portaria',e);
+    showCloudToast?.('Falha ao salvar neste aparelho. Não feche a ficha; faça backup antes de tentar novamente.','err',9000);
+    const status=document.getElementById('saveStatus');
+    if(status)status.textContent='ERRO: dados não gravados neste aparelho';
+    return false;
+  }
   const st=document.getElementById('saveStatus');
   if(st)st.textContent='Salvo às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
   renderAll();
   scheduleCloudAutoBackup();
   queueCloudSyncPush(syncReason);
+  return true;
 }
 function unitId(bloco,apto){return bloco+'-'+apto}
 function getUnit(bloco,apto){const id=unitId(bloco,apto); if(!state.units[id]) state.units[id]={bloco,apto,fixo:'',app:false,bio:false,vehicles:[],people:[],vagaPropria:''}; return state.units[id]}
@@ -10502,7 +10511,7 @@ function saveResident(oldId){
   if(oldId!==newId) delete state.units[oldId];
   state.units[newId]={bloco,apto,fixo:maskPhone(val('uFixo')),app:people.some(p=>p.app),bio:people.some(p=>p.bio),vehicles,people,vagaPropria};
   addLog('Atualizou unidade',`${bloco} ${apto} • ${people.length} morador(es) • ${vehicles.length} veículo(s)`,'moradores');
-  save(); closeModal()
+  if(save()===true)closeModal();
 }
 function clearUnit(id){openAppConfirm({title:'Limpar cadastro da unidade?',message:'Todos os moradores, telefones, veículos e dados dessa unidade serão removidos.',okText:'Limpar',onConfirm:()=>{const u=state.units[id]; delete state.units[id]; addLog('Limpou cadastro de unidade',`${u?.bloco||id} ${u?.apto||''}`,'moradores'); save();closeModal()}})}
 let pendingConfirm=null;
