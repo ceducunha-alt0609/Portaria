@@ -9453,7 +9453,22 @@ function addLog(acao,detalhes='',tipo='sistema'){
     if(state.logs.length>1500)state.logs=state.logs.slice(0,1500);
   }catch(e){console.warn('Falha ao gerar log',e)}
 }
-function persistNoRender(syncReason='alteracao'){touchStateMeta(syncReason);localStorage.setItem(KEY,JSON.stringify(state));scheduleCloudAutoBackup();queueCloudSyncPush(syncReason);}
+function persistNoRender(syncReason='alteracao'){
+  touchStateMeta(syncReason);
+  // Alterações que não passam por save() também devem ficar pendentes.
+  // Sem esta marca, a reconciliação pode sobrescrever uma edição local.
+  try{
+    localStorage.setItem(KEY,JSON.stringify(state));
+    localStorage.setItem('pp_pending_local_sync_v1','1');
+  }catch(e){
+    console.error('Falha ao gravar alteração da Portaria',e);
+    showCloudToast?.('Não foi possível gravar esta alteração no aparelho. Verifique o espaço local.','err',9000);
+    return false;
+  }
+  scheduleCloudAutoBackup();
+  queueCloudSyncPush(syncReason);
+  return true;
+}
 function logTypeLabel(t){return ({acesso:'Acessos',moradores:'Moradores',agenda:'Agenda',usuario:'Usuários',backup:'Backup',sistema:'Sistema',comunicado:'Comunicados'}[t]||'Sistema')}
 let expandedLogId = null;
 function toggleLogCard(id){ expandedLogId = expandedLogId===id ? null : id; renderLogs(); }
